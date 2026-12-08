@@ -11,6 +11,8 @@
 
 package com.adobe.marketing.mobile.services;
 
+import java.util.List;
+
 /** Creates and return instances of {@link DataQueue}. */
 public interface DataQueuing {
     /**
@@ -22,4 +24,49 @@ public interface DataQueuing {
      * @return instance of DataQueue.
      */
     DataQueue getDataQueue(final String databaseName);
+
+    /**
+     * Lists the names of the data queue databases that belong to the Adobe Mobile SDK and currently
+     * exist on disk, including ones not yet migrated from the legacy cache directory. This never
+     * creates a database.
+     *
+     * @return the sorted names of existing SDK data queue databases
+     * @throws UnsupportedOperationException if this implementation does not support enumeration
+     */
+    default List<String> getDataQueueNames() {
+        throw new UnsupportedOperationException(
+                "getDataQueueNames is not supported by this DataQueuing");
+    }
+
+    /**
+     * Reads a data queue database without modifying it: the database is opened read-only, and no
+     * table is created, no file is migrated and nothing is repaired. Failures are reported in the
+     * result instead of being returned as an empty queue.
+     *
+     * @param databaseName name of an existing data queue database
+     * @param maxEntries maximum number of entries (oldest first) to include
+     * @param maxEntryChars maximum number of characters of each entry's data to include
+     * @return the inspection result, never null
+     * @throws UnsupportedOperationException if this implementation does not support inspection
+     */
+    default DataQueueInspection inspectDataQueue(
+            final String databaseName, final int maxEntries, final int maxEntryChars) {
+        throw new UnsupportedOperationException(
+                "inspectDataQueue is not supported by this DataQueuing");
+    }
+
+    /**
+     * Reads the Event History database without modifying it, with the same guarantees as {@link
+     * #inspectDataQueue(String, int, int)}: opened read-only, nothing created, migrated or
+     * repaired, and failures reported in the result. A legacy copy in the cache directory is read
+     * in place. If no Event History database exists, the result has no location and an error.
+     *
+     * @param maxEntries maximum number of entries (most recent first) to include
+     * @return the inspection result, never null
+     * @throws UnsupportedOperationException if this implementation does not support inspection
+     */
+    default EventHistoryInspection inspectEventHistory(final int maxEntries) {
+        throw new UnsupportedOperationException(
+                "inspectEventHistory is not supported by this DataQueuing");
+    }
 }

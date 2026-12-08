@@ -11,6 +11,8 @@
 
 package com.adobe.marketing.mobile.services;
 
+import java.util.List;
+
 /** Represents the service for persisting key-value pairs */
 public interface DataStoring {
     /**
@@ -20,4 +22,16 @@ public interface DataStoring {
      * @return NamedCollection object containing persisted data for collectionName.
      */
     NamedCollection getNamedCollection(String collectionName);
+
+    /**
+     * Lists the names of the persisted named collections that belong to the Adobe Mobile SDK and
+     * currently exist on disk. This never creates a collection.
+     *
+     * @return the sorted names of existing SDK named collections
+     * @throws UnsupportedOperationException if this implementation does not support enumeration
+     */
+    default List<String> getNamedCollectionNames() {
+        throw new UnsupportedOperationException(
+                "getNamedCollectionNames is not supported by this DataStoring");
+    }
 }

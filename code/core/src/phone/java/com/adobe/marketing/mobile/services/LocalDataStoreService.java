@@ -13,11 +13,18 @@ package com.adobe.marketing.mobile.services;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 /** Implementation of {@link DataStoring} service */
 class LocalDataStoreService implements DataStoring {
 
     private static final String TAG = LocalDataStoreService.class.getSimpleName();
+    private static final String PREFERENCES_FILE_SUFFIX = ".xml";
 
     @Override
     public NamedCollection getNamedCollection(final String collectionName) {
@@ -61,5 +68,41 @@ class LocalDataStoreService implements DataStoring {
         }
 
         return new SharedPreferencesNamedCollection(sharedPreferences, sharedPreferencesEditor);
+    }
+
+    @Override
+    public List<String> getNamedCollectionNames() {
+        final Context appContext =
+                ServiceProvider.getInstance().getAppContextService().getApplicationContext();
+
+        if (appContext == null || appContext.getApplicationInfo() == null) {
+            Log.debug(
+                    ServiceConstants.LOG_TAG,
+                    TAG,
+                    "Unable to list named collections: the ApplicationContext is unavailable");
+            return Collections.emptyList();
+        }
+
+        final File preferencesDir =
+                new File(appContext.getApplicationInfo().dataDir, "shared_prefs");
+        final File[] files = preferencesDir.listFiles();
+        final Set<String> names = new TreeSet<>();
+
+        if (files != null) {
+            for (final File file : files) {
+                final String fileName = file.getName();
+                if (!file.isFile() || !fileName.endsWith(PREFERENCES_FILE_SUFFIX)) {
+                    continue;
+                }
+
+                final String name =
+                        fileName.substring(0, fileName.length() - PREFERENCES_FILE_SUFFIX.length());
+                if (SdkStorageAllowlist.isSdkStore(name)) {
+                    names.add(name);
+                }
+            }
+        }
+
+        return new ArrayList<>(names);
     }
 }

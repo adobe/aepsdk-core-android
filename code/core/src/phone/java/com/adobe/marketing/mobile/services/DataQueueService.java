@@ -16,8 +16,13 @@ import androidx.annotation.NonNull;
 import com.adobe.marketing.mobile.internal.util.FileUtils;
 import com.adobe.marketing.mobile.util.StringUtils;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Class to create instances of {@link DataQueue}. It caches the instances of DataQueue to ensure
@@ -26,6 +31,11 @@ import java.util.Map;
 class DataQueueService implements DataQueuing {
 
     private static final String LOG_TAG = "DataQueueService";
+    // Event History is stored in its own database with a different schema, not a data queue.
+    private static final String EVENT_HISTORY_DATABASE_NAME = "com.adobe.module.core.eventhistory";
+    private static final String EVENT_HISTORY_LEGACY_DATABASE_NAME = "EventHistory";
+    // getDatabasePath only resolves a path, it does not create the file; used to find the dir.
+    private static final String DATABASE_DIR_PROBE = "probe";
     private final Map<String, DataQueue> dataQueueCache;
 
     DataQueueService() {
@@ -66,6 +76,114 @@ class DataQueueService implements DataQueuing {
         }
 
         return dataQueue;
+    }
+
+    @Override
+    public List<String> getDataQueueNames() {
+        final Context appContext =
+                ServiceProvider.getInstance().getAppContextService().getApplicationContext();
+        if (appContext == null) {
+            Log.debug(
+                    ServiceConstants.LOG_TAG,
+                    LOG_TAG,
+                    "Unable to list data queues: the ApplicationContext is unavailable");
+            return Collections.emptyList();
+        }
+
+        final Set<String> names = new TreeSet<>();
+        collectDatabaseNames(appContext.getDatabasePath(DATABASE_DIR_PROBE).getParentFile(), names);
+        collectDatabaseNames(
+                ServiceProvider.getInstance().getDeviceInfoService().getApplicationCacheDir(),
+                names);
+        names.remove(EVENT_HISTORY_DATABASE_NAME);
+        return new ArrayList<>(names);
+    }
+
+    @Override
+    public DataQueueInspection inspectDataQueue(
+            final String databaseName, final int maxEntries, final int maxEntryChars) {
+        if (StringUtils.isNullOrEmpty(databaseName)) {
+            return DataQueueInspection.failure(null, "database name is null or empty");
+        }
+
+        final String cleanedDatabaseName = FileUtils.removeRelativePath(databaseName);
+        if (!SdkStorageAllowlist.isSdkStore(cleanedDatabaseName)) {
+            return DataQueueInspection.failure(null, "not an Adobe Mobile SDK database");
+        }
+
+        final Context appContext =
+                ServiceProvider.getInstance().getAppContextService().getApplicationContext();
+        if (appContext == null) {
+            return DataQueueInspection.failure(null, "application context unavailable");
+        }
+
+        final File databaseDirFile = appContext.getDatabasePath(cleanedDatabaseName);
+        if (databaseDirFile.isFile()) {
+            return SQLiteDataQueueInspector.inspect(
+                    databaseDirFile,
+                    DataQueueInspection.LOCATION_DATABASES,
+                    maxEntries,
+                    maxEntryChars);
+        }
+
+        final File cacheDir =
+                ServiceProvider.getInstance().getDeviceInfoService().getApplicationCacheDir();
+        if (cacheDir != null) {
+            final File legacyFile = new File(cacheDir, cleanedDatabaseName);
+            if (legacyFile.isFile()) {
+                return SQLiteDataQueueInspector.inspect(
+                        legacyFile, DataQueueInspection.LOCATION_CACHE, maxEntries, maxEntryChars);
+            }
+        }
+
+        return DataQueueInspection.failure(null, "database not found");
+    }
+
+    @Override
+    public EventHistoryInspection inspectEventHistory(final int maxEntries) {
+        final Context appContext =
+                ServiceProvider.getInstance().getAppContextService().getApplicationContext();
+        if (appContext == null) {
+            return EventHistoryInspection.failure(null, "application context unavailable");
+        }
+
+        final File databaseDirFile = appContext.getDatabasePath(EVENT_HISTORY_DATABASE_NAME);
+        if (databaseDirFile.isFile()) {
+            return SQLiteEventHistoryInspector.inspect(
+                    databaseDirFile, DataQueueInspection.LOCATION_DATABASES, maxEntries);
+        }
+
+        final File cacheDir =
+                ServiceProvider.getInstance().getDeviceInfoService().getApplicationCacheDir();
+        if (cacheDir != null) {
+            final File legacyFile = new File(cacheDir, EVENT_HISTORY_LEGACY_DATABASE_NAME);
+            if (legacyFile.isFile()) {
+                return SQLiteEventHistoryInspector.inspect(
+                        legacyFile, DataQueueInspection.LOCATION_CACHE, maxEntries);
+            }
+        }
+
+        return EventHistoryInspection.failure(null, "database not found");
+    }
+
+    private static void collectDatabaseNames(final File directory, final Set<String> names) {
+        if (directory == null) {
+            return;
+        }
+
+        final File[] files = directory.listFiles();
+        if (files == null) {
+            return;
+        }
+
+        for (final File file : files) {
+            final String name = file.getName();
+            if (file.isFile()
+                    && !SdkStorageAllowlist.isSqliteSidecar(name)
+                    && SdkStorageAllowlist.isSdkStore(name)) {
+                names.add(name);
+            }
+        }
     }
 
     /**

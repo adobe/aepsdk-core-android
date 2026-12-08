@@ -639,12 +639,26 @@ public abstract interface class com/adobe/marketing/mobile/services/DataQueue {
 	public abstract fun remove (I)Z
 }
 
+public final class com/adobe/marketing/mobile/services/DataQueueInspection {
+	public static final field LOCATION_CACHE Ljava/lang/String;
+	public static final field LOCATION_DATABASES Ljava/lang/String;
+	public fun getCount ()I
+	public fun getEntries ()Ljava/util/List;
+	public fun getError ()Ljava/lang/String;
+	public fun getLocation ()Ljava/lang/String;
+	public fun isTruncated ()Z
+}
+
 public abstract interface class com/adobe/marketing/mobile/services/DataQueuing {
 	public abstract fun getDataQueue (Ljava/lang/String;)Lcom/adobe/marketing/mobile/services/DataQueue;
+	public fun getDataQueueNames ()Ljava/util/List;
+	public fun inspectDataQueue (Ljava/lang/String;II)Lcom/adobe/marketing/mobile/services/DataQueueInspection;
+	public fun inspectEventHistory (I)Lcom/adobe/marketing/mobile/services/EventHistoryInspection;
 }
 
 public abstract interface class com/adobe/marketing/mobile/services/DataStoring {
 	public abstract fun getNamedCollection (Ljava/lang/String;)Lcom/adobe/marketing/mobile/services/NamedCollection;
+	public fun getNamedCollectionNames ()Ljava/util/List;
 }
 
 public abstract interface class com/adobe/marketing/mobile/services/DeviceInforming {
@@ -705,6 +719,19 @@ public abstract interface class com/adobe/marketing/mobile/services/DeviceInform
 	public abstract fun onActive ()V
 }
 
+public final class com/adobe/marketing/mobile/services/EventHistoryInspection {
+	public fun getCount ()I
+	public fun getEntries ()Ljava/util/List;
+	public fun getError ()Ljava/lang/String;
+	public fun getLocation ()Ljava/lang/String;
+	public fun isTruncated ()Z
+}
+
+public final class com/adobe/marketing/mobile/services/EventHistoryInspection$Entry {
+	public fun getEventHash ()J
+	public fun getTimestamp ()J
+}
+
 public abstract interface class com/adobe/marketing/mobile/services/HitProcessing {
 	public abstract fun processHit (Lcom/adobe/marketing/mobile/services/DataEntity;Lcom/adobe/marketing/mobile/services/HitProcessingResult;)V
 	public abstract fun retryInterval (Lcom/adobe/marketing/mobile/services/DataEntity;)I
@@ -762,6 +789,7 @@ public abstract interface class com/adobe/marketing/mobile/services/Logging {
 
 public abstract interface class com/adobe/marketing/mobile/services/NamedCollection {
 	public abstract fun contains (Ljava/lang/String;)Z
+	public fun getAll ()Ljava/util/Map;
 	public abstract fun getBoolean (Ljava/lang/String;Z)Z
 	public abstract fun getDouble (Ljava/lang/String;D)D
 	public abstract fun getFloat (Ljava/lang/String;F)F

@@ -149,4 +149,16 @@ public interface NamedCollection {
 
     /** Remove all key-value pairs from this named collection */
     void removeAll();
+
+    /**
+     * Returns a read-only snapshot of every key-value pair in this named collection, with values as
+     * they are stored (for example a double is stored as raw long bits, and a map as a JSON
+     * string).
+     *
+     * @return a copy of all persisted entries
+     * @throws UnsupportedOperationException if this implementation does not support enumeration
+     */
+    default Map<String, Object> getAll() {
+        throw new UnsupportedOperationException("getAll is not supported by this NamedCollection");
+    }
 }

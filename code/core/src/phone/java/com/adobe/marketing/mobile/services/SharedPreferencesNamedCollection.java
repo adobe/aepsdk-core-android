@@ -158,6 +158,11 @@ class SharedPreferencesNamedCollection implements NamedCollection {
     }
 
     @Override
+    public Map<String, Object> getAll() {
+        return new HashMap<String, Object>(sharedPreferences.getAll());
+    }
+
+    @Override
     public boolean contains(final String key) {
         return sharedPreferences.contains(key);
     }

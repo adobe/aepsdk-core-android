@@ -20,3 +20,59 @@ IDEs such as Android Studio or IntelliJ highlight dynamic or outdated dependenci
 Gradle dependency locking is a feature that allows developers to lock the versions of dependencies used in a project, ensuring that the same versions are used consistently across different builds and environments. This increases build's stability and predictability, and prevents version conflicts or unexpected behavior caused by using different versions of dependencies.
 
 For instructions on how to enable and utilize dependency locking within your project, please refer to the following resource: [https://docs.gradle.org/current/userguide/dependency_locking.html](https://docs.gradle.org/current/userguide/dependency_locking.html)
+
+## Known issues
+
+### Manifest merger fails with duplicate `androidx.vectordrawable` namespace on Android Gradle Plugin 9
+
+Apps that build with Android Gradle Plugin (AGP) 9.0 or later may fail at the `process<Variant>MainManifest` task with the following error:
+
+```
+Namespace 'androidx.vectordrawable' is used in multiple modules and/or libraries:
+androidx.vectordrawable:vectordrawable-animated:1.0.0, androidx.vectordrawable:vectordrawable:1.0.0.
+Please ensure that all modules and libraries have a unique namespace.
+```
+
+Mobile Core declares a dependency on `androidx.appcompat:appcompat:1.0.0`, which transitively brings in `androidx.vectordrawable:vectordrawable:1.0.0` and `androidx.vectordrawable:vectordrawable-animated:1.0.0`. Both of these library versions declare the same namespace, and AGP 9 requires every library namespace to be unique. Apps that already declare a newer version of AppCompat, either directly or through another library such as Material Components, are not affected.
+
+To resolve the error, add **one** of the following dependencies to your app module. Gradle resolves the conflict to the highest requested version, so the older versions requested by Mobile Core are no longer used.
+
+**Option 1:** Declare AppCompat 1.1.0 or newer.
+
+#### Kotlin
+
+```kotlin
+dependencies {
+    implementation("androidx.appcompat:appcompat:1.1.0")
+}
+```
+
+#### Groovy
+
+```groovy
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.1.0'
+}
+```
+
+**Option 2:** Declare VectorDrawable 1.1.0 or newer and VectorDrawable Animated 1.1.0 or newer.
+
+#### Kotlin
+
+```kotlin
+dependencies {
+    implementation("androidx.vectordrawable:vectordrawable:1.1.0")
+    implementation("androidx.vectordrawable:vectordrawable-animated:1.1.0")
+}
+```
+
+#### Groovy
+
+```groovy
+dependencies {
+    implementation 'androidx.vectordrawable:vectordrawable:1.1.0'
+    implementation 'androidx.vectordrawable:vectordrawable-animated:1.1.0'
+}
+```
+
+The versions shown are the minimum versions that resolve the error, and they are compatible with every `minSdk` and `compileSdk` supported by Mobile Core. Newer versions also resolve the error, but check that the version you choose is compatible with your app's `minSdk` and `compileSdk`. For example, AppCompat 1.8.0 requires `minSdk` 23 or higher.
